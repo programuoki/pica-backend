@@ -1,55 +1,72 @@
 package main
 
 import (
-	"context"
 	"database/sql"
-	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/pressly/goose/v3"
+	"github.com/programuoki/pica-backend/auth"
 	"github.com/programuoki/pica-backend/db/sqlc"
+	"github.com/programuoki/pica-backend/menu"
 	_ "modernc.org/sqlite"
 )
 
-var queries *sqlc.Queries
-
 func main() {
-
-	database, err := sql.Open("sqlite", "pica.db")
+	// DB path from env (Railway volume) — falls back to local file
+	dbPath := getEnv("DB_PATH", "pica.db")
+	database, err := sql.Open("sqlite", dbPath)
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal("failed to open db:", err)
 	}
+	defer database.Close()
 
 	goose.SetDialect("sqlite3")
 	if err := goose.Up(database, "db/migrations"); err != nil {
 		log.Fatal("migration failed:", err)
 	}
 
-	defer database.Close()
-
-	// (run schema once — see note below)
-	queries = sqlc.New(database)
+	queries := sqlc.New(database)
+	authHandler := auth.NewHandler(queries)
+	menuHandler := menu.NewHandler(queries)
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
+
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ok"))
 	})
-	r.Get("/menu", handleGetMenu)
+	r.Get("/menu", menuHandler.GetMenu)
 
-	log.Println("Pica backend on http://localhost:8080")
-	http.ListenAndServe(":8080", r)
+	// Auth (public — no token required)
+	r.Post("/register", authHandler.Register)
+	r.Post("/login", authHandler.Login)
+
+	// Protected example — RequireAuth middleware guards it
+	r.Group(func(protected chi.Router) {
+		protected.Use(auth.RequireAuth)
+		protected.Get("/me", func(w http.ResponseWriter, r *http.Request) {
+			userID := r.Context().Value("userID")
+			w.Write([]byte("you are user " + fmt.Sprint(userID)))
+		})
+	})
+
+	// Port from env (Railway sets PORT) — falls back to 8080 locally
+	port := getEnv("PORT", "8080")
+	log.Println("Pica backend running on port " + port)
+	if err := http.ListenAndServe(":"+port, r); err != nil {
+		log.Fatal(err)
+	}
 }
 
-func handleGetMenu(w http.ResponseWriter, r *http.Request) {
-	items, err := queries.GetMenu(context.Background()) // ← generated, type-safe
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+// getEnv reads an env var, returning fallback if unset
+func getEnv(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(items)
+	return fallback
 }

@@ -2,7 +2,7 @@ version: "2"
 sql:
   - engine: "sqlite"
     schema: "db/migrations"        # ← points at migrations folder now
-    queries: "db/queries.sql"
+    queries: "db/queries"
     gen:
       go:
         package: "sqlc"

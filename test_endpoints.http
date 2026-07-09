@@ -1,0 +1,42 @@
+
+# curl -X POST http://localhost:8080/register
+#  -H "Content-Type: application/json"
+#  -d '{"email":"marius@test.com","password":"pica123"}'
+POST http://localhost:8080/register
+Content-Type: application/json
+
+{
+  "email": "marius@test.com",
+  "password": "pica123"
+}
+
+###
+
+
+
+# curl -X POST http://localhost:8080/login
+#  -H "Content-Type: application/json"
+#  -d '{"email":"marius@test.com","password":"pica123"}'
+POST http://localhost:8080/login
+Content-Type: application/json
+
+{
+  "email": "marius@test.com",
+  "password": "pica123"
+}
+
+###
+
+
+# curl http://localhost:8080/me
+GET http://localhost:8080/me
+
+###
+
+
+
+# curl http://localhost:8080/me -H "Authorization: Bearer eyJ..."  # → you are user 1
+GET http://localhost:8080/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsImVtYWlsIjoibWFyaXVzQHRlc3QuY29tIiwiZXhwIjoxNzgzNzA1MjQ1LCJpYXQiOjE3ODM2MTg4NDV9.PXKXCNMApw7q5HcEnlWIuyB2ReR-ZwKKHhcaGPGEu4Y
+
+###
