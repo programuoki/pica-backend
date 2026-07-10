@@ -13,6 +13,7 @@ import (
 	"github.com/programuoki/pica-backend/auth"
 	"github.com/programuoki/pica-backend/db/sqlc"
 	"github.com/programuoki/pica-backend/menu"
+	"github.com/programuoki/pica-backend/orders"
 	_ "modernc.org/sqlite"
 )
 
@@ -33,6 +34,7 @@ func main() {
 	queries := sqlc.New(database)
 	authHandler := auth.NewHandler(queries)
 	menuHandler := menu.NewHandler(queries)
+	ordersHandler := orders.NewHandler(queries)
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
@@ -46,13 +48,18 @@ func main() {
 	r.Post("/register", authHandler.Register)
 	r.Post("/login", authHandler.Login)
 
-	// Protected example — RequireAuth middleware guards it
+	// Protected routes — RequireAuth middleware guards all of these
 	r.Group(func(protected chi.Router) {
 		protected.Use(auth.RequireAuth)
+
 		protected.Get("/me", func(w http.ResponseWriter, r *http.Request) {
 			userID := r.Context().Value("userID")
 			w.Write([]byte("you are user " + fmt.Sprint(userID)))
 		})
+
+		// Orders (authed — userID read from the JWT)
+		protected.Post("/orders", ordersHandler.CreateOrder)
+		protected.Get("/orders", ordersHandler.GetOrders)
 	})
 
 	// Port from env (Railway sets PORT) — falls back to 8080 locally

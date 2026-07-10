@@ -17,6 +17,23 @@ type MenuItem struct {
 	ImageUrl    *string `json:"image_url"`
 }
 
+type Order struct {
+	ID         int64      `json:"id"`
+	UserID     int64      `json:"user_id"`
+	TotalCents int64      `json:"total_cents"`
+	Status     string     `json:"status"`
+	CreatedAt  *time.Time `json:"created_at"`
+}
+
+type OrderItem struct {
+	ID         int64  `json:"id"`
+	OrderID    int64  `json:"order_id"`
+	MenuItemID int64  `json:"menu_item_id"`
+	Name       string `json:"name"`
+	PriceCents int64  `json:"price_cents"`
+	Quantity   int64  `json:"quantity"`
+}
+
 type User struct {
 	ID           int64      `json:"id"`
 	Email        string     `json:"email"`

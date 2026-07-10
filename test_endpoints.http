@@ -40,3 +40,64 @@ GET http://localhost:8080/me
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjEsImVtYWlsIjoibWFyaXVzQHRlc3QuY29tIiwiZXhwIjoxNzgzNzA1MjQ1LCJpYXQiOjE3ODM2MTg4NDV9.PXKXCNMApw7q5HcEnlWIuyB2ReR-ZwKKHhcaGPGEu4Y
 
 ###
+
+
+
+### Variables
+@baseUrl = http://localhost:8080
+# For Railway: @baseUrl = https://pica.programuoki.lt
+
+### Health check
+GET {{baseUrl}}/health
+
+### Get menu (public)
+GET {{baseUrl}}/menu
+
+### Register a new user
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+  "email": "test@test.com",
+  "password": "pica123"
+}
+
+### Login — captures the token into a variable
+# @name login
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "test@test.com",
+  "password": "pica123"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Get current user (protected — uses captured token)
+GET {{baseUrl}}/me
+Authorization: Bearer {{token}}
+
+### Create an order (protected)
+POST {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "menu_item_id": 1, "name": "Margherita", "price_cents": 850, "quantity": 2 },
+    { "menu_item_id": 2, "name": "Pepperoni", "price_cents": 990, "quantity": 1 }
+  ]
+}
+
+### Get order history (protected)
+GET {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+
+### Test protection — order WITHOUT token (should be 401)
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "items": []
+}
