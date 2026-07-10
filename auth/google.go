@@ -3,12 +3,16 @@ package auth
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"google.golang.org/api/idtoken"
 )
 
-// Your WEB client ID from Google Cloud Console (the audience the token must match)
-const googleWebClientID = "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com"
+// WEB client ID from Google Cloud Console (the audience the token must match).
+// Read from env — set GOOGLE_WEB_CLIENT_ID locally (.env) and on Railway.
+func googleWebClientID() string {
+	return os.Getenv("GOOGLE_WEB_CLIENT_ID")
+}
 
 type GoogleUser struct {
 	Email string
@@ -16,7 +20,12 @@ type GoogleUser struct {
 }
 
 func VerifyGoogleToken(idTokenString string) (*GoogleUser, error) {
-	payload, err := idtoken.Validate(context.Background(), idTokenString, googleWebClientID)
+	clientID := googleWebClientID()
+	if clientID == "" {
+		return nil, fmt.Errorf("GOOGLE_WEB_CLIENT_ID not set")
+	}
+
+	payload, err := idtoken.Validate(context.Background(), idTokenString, clientID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid google token: %w", err)
 	}

@@ -54,6 +54,8 @@ func main() {
 	r.Post("/register", authHandler.Register)
 	r.Post("/login", authHandler.Login)
 
+	r.Post("/auth/google", authHandler.GoogleAuth)
+
 	// Protected routes — RequireAuth middleware guards all of these
 	r.Group(func(protected chi.Router) {
 		protected.Use(auth.RequireAuth)
