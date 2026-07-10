@@ -7,6 +7,7 @@ package sqlc
 
 import (
 	"context"
+	"time"
 )
 
 const addOrderItem = `-- name: AddOrderItem :exec
@@ -34,24 +35,35 @@ func (q *Queries) AddOrderItem(ctx context.Context, arg AddOrderItemParams) erro
 }
 
 const createOrder = `-- name: CreateOrder :one
-INSERT INTO orders (user_id, total_cents, status)
-VALUES (?, ?, 'pending')
-    RETURNING id, user_id, total_cents, status, created_at
+INSERT INTO orders (user_id, total_cents, status, table_number)
+VALUES (?, ?, 'pending', ?)
+    RETURNING id, user_id, total_cents, status, table_number, created_at
 `
 
 type CreateOrderParams struct {
-	UserID     int64 `json:"user_id"`
-	TotalCents int64 `json:"total_cents"`
+	UserID      int64   `json:"user_id"`
+	TotalCents  int64   `json:"total_cents"`
+	TableNumber *string `json:"table_number"`
 }
 
-func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order, error) {
-	row := q.db.QueryRowContext(ctx, createOrder, arg.UserID, arg.TotalCents)
-	var i Order
+type CreateOrderRow struct {
+	ID          int64      `json:"id"`
+	UserID      int64      `json:"user_id"`
+	TotalCents  int64      `json:"total_cents"`
+	Status      string     `json:"status"`
+	TableNumber *string    `json:"table_number"`
+	CreatedAt   *time.Time `json:"created_at"`
+}
+
+func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (CreateOrderRow, error) {
+	row := q.db.QueryRowContext(ctx, createOrder, arg.UserID, arg.TotalCents, arg.TableNumber)
+	var i CreateOrderRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
 		&i.TotalCents,
 		&i.Status,
+		&i.TableNumber,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -94,26 +106,36 @@ func (q *Queries) GetOrderItems(ctx context.Context, orderID int64) ([]OrderItem
 }
 
 const getOrdersByUser = `-- name: GetOrdersByUser :many
-SELECT id, user_id, total_cents, status, created_at
+SELECT id, user_id, total_cents, status, table_number, created_at
 FROM orders
 WHERE user_id = ?
 ORDER BY created_at DESC
 `
 
-func (q *Queries) GetOrdersByUser(ctx context.Context, userID int64) ([]Order, error) {
+type GetOrdersByUserRow struct {
+	ID          int64      `json:"id"`
+	UserID      int64      `json:"user_id"`
+	TotalCents  int64      `json:"total_cents"`
+	Status      string     `json:"status"`
+	TableNumber *string    `json:"table_number"`
+	CreatedAt   *time.Time `json:"created_at"`
+}
+
+func (q *Queries) GetOrdersByUser(ctx context.Context, userID int64) ([]GetOrdersByUserRow, error) {
 	rows, err := q.db.QueryContext(ctx, getOrdersByUser, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Order
+	var items []GetOrdersByUserRow
 	for rows.Next() {
-		var i Order
+		var i GetOrdersByUserRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,
 			&i.TotalCents,
 			&i.Status,
+			&i.TableNumber,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err

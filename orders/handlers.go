@@ -17,7 +17,8 @@ func NewHandler(q *sqlc.Queries) *Handler {
 
 // Request body from the app
 type createOrderRequest struct {
-	Items []orderItemInput `json:"items"`
+	TableNumber *string          `json:"table_number"` // nullable
+	Items       []orderItemInput `json:"items"`
 }
 
 type orderItemInput struct {
@@ -54,9 +55,11 @@ func (h *Handler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 
 	// Create the order
 	order, err := h.queries.CreateOrder(r.Context(), sqlc.CreateOrderParams{
-		UserID:     int64(userID),
-		TotalCents: int64(total),
+		UserID:      int64(userID),
+		TotalCents:  int64(total),
+		TableNumber: req.TableNumber,
 	})
+
 	if err != nil {
 		http.Error(w, "could not create order", http.StatusInternalServerError)
 		return

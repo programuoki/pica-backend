@@ -18,11 +18,12 @@ type MenuItem struct {
 }
 
 type Order struct {
-	ID         int64      `json:"id"`
-	UserID     int64      `json:"user_id"`
-	TotalCents int64      `json:"total_cents"`
-	Status     string     `json:"status"`
-	CreatedAt  *time.Time `json:"created_at"`
+	ID          int64      `json:"id"`
+	UserID      int64      `json:"user_id"`
+	TotalCents  int64      `json:"total_cents"`
+	Status      string     `json:"status"`
+	CreatedAt   *time.Time `json:"created_at"`
+	TableNumber *string    `json:"table_number"`
 }
 
 type OrderItem struct {
