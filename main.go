@@ -9,15 +9,19 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/joho/godotenv"
 	"github.com/pressly/goose/v3"
 	"github.com/programuoki/pica-backend/auth"
 	"github.com/programuoki/pica-backend/db/sqlc"
 	"github.com/programuoki/pica-backend/menu"
 	"github.com/programuoki/pica-backend/orders"
+	"github.com/programuoki/pica-backend/payment"
 	_ "modernc.org/sqlite"
 )
 
 func main() {
+
+	_ = godotenv.Load()
 	// DB path from env (Railway volume) — falls back to local file
 	dbPath := getEnv("DB_PATH", "pica.db")
 	database, err := sql.Open("sqlite", dbPath)
@@ -35,6 +39,8 @@ func main() {
 	authHandler := auth.NewHandler(queries)
 	menuHandler := menu.NewHandler(queries)
 	ordersHandler := orders.NewHandler(queries)
+
+	paymentHandler := payment.NewHandler()
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
@@ -60,6 +66,10 @@ func main() {
 		// Orders (authed — userID read from the JWT)
 		protected.Post("/orders", ordersHandler.CreateOrder)
 		protected.Get("/orders", ordersHandler.GetOrders)
+
+		// stripe Payment
+		protected.Post("/create-payment-intent", paymentHandler.CreatePaymentIntent)
+
 	})
 
 	// Port from env (Railway sets PORT) — falls back to 8080 locally

@@ -101,3 +101,11 @@ Content-Type: application/json
 {
   "items": []
 }
+
+###
+POST {{baseUrl}}/create-payment-intent
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount_cents": 1840 }
+###
