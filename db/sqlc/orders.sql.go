@@ -81,7 +81,7 @@ func (q *Queries) GetOrderItems(ctx context.Context, orderID int64) ([]OrderItem
 		return nil, err
 	}
 	defer rows.Close()
-	var items []OrderItem
+	items := []OrderItem{}
 	for rows.Next() {
 		var i OrderItem
 		if err := rows.Scan(
@@ -127,7 +127,7 @@ func (q *Queries) GetOrdersByUser(ctx context.Context, userID int64) ([]GetOrder
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetOrdersByUserRow
+	items := []GetOrdersByUserRow{}
 	for rows.Next() {
 		var i GetOrdersByUserRow
 		if err := rows.Scan(
