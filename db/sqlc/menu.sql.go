@@ -54,7 +54,7 @@ func (q *Queries) GetMenu(ctx context.Context) ([]MenuItem, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []MenuItem
+	items := []MenuItem{}
 	for rows.Next() {
 		var i MenuItem
 		if err := rows.Scan(
